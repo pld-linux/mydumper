@@ -1,23 +1,23 @@
 #
 # Conditional build:
-%bcond_with	doc		# build documentation
 %bcond_without	tests		# build without tests
 
 Summary:	MySQL Data Dumper
 Name:		mydumper
-Version:	0.9.5
-Release:	2
+Version:	1.0.19
+Release:	1
 License:	GPL v3
 Group:		Applications/Databases
-Source0:	https://github.com/maxbube/mydumper/archive/v%{version}/%{name}-%{version}.tar.gz
-# Source0-md5:	6599d60f0088dfe55582a3f71c87f284
-URL:		https://github.com/maxbube/mydumper
+Source0:	https://github.com/mydumper/mydumper/archive/v%{version}-1/%{name}-%{version}-1.tar.gz
+# Source0-md5:	3ba0c23d3b14d3c6c627084fe1ade10c
+Patch0:		%{name}-cflags.patch
+URL:		https://github.com/mydumper/mydumper
 BuildRequires:	cmake
 BuildRequires:	glib2-devel
 BuildRequires:	libstdc++-devel
 BuildRequires:	mysql-devel
 BuildRequires:	openssl-devel
-BuildRequires:	pcre-devel
+BuildRequires:	pcre2-8-devel
 BuildRequires:	pkgconfig
 BuildRequires:	zlib-devel
 BuildRoot:	%{tmpdir}/%{name}-%{version}-root-%(id -u -n)
@@ -34,15 +34,19 @@ mydumper/myloader:
   inclusions and exclusions
 
 %prep
-%setup -q
+%setup -q -n %{name}-%{version}-1
+%patch -P0 -p1
 
 %build
 install -d build
 cd build
 %cmake \
-	-DBUILD_DOCS=%{!?with_doc:OFF}%{?with_doc:ON} \
 	..
 %{__make}
+
+%if %{with tests}
+%{__make} test
+%endif
 
 %install
 rm -rf $RPM_BUILD_ROOT
@@ -55,5 +59,6 @@ rm -rf $RPM_BUILD_ROOT
 %files
 %defattr(644,root,root,755)
 %doc README.md
+%config(noreplace) %verify(not md5 mtime size) %{_sysconfdir}/mydumper.cnf
 %attr(755,root,root) %{_bindir}/mydumper
 %attr(755,root,root) %{_bindir}/myloader
